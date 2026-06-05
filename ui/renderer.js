@@ -358,6 +358,7 @@ function collectSettings() {
     voxcpmInferenceTimesteps: el.voxcpmInferenceTimesteps.value,
     voxcpmStylePrompt: el.voxcpmStylePrompt.value,
     voxcpmPromptText: el.voxcpmPromptText.value,
+    mimoApiKey: el.mimoApiKey.value.trim(),
     mimoBaseUrl: el.mimoBaseUrl.value.trim(),
     mimoModel: el.mimoModel.value,
     mimoVoice: el.mimoVoice.value.trim(),
@@ -393,6 +394,7 @@ function applySettings(settings = {}) {
   setValue(el.voxcpmInferenceTimesteps, settings.voxcpmInferenceTimesteps);
   setValue(el.voxcpmStylePrompt, settings.voxcpmStylePrompt);
   setValue(el.voxcpmPromptText, settings.voxcpmPromptText);
+  setValue(el.mimoApiKey, settings.mimoApiKey);
   setValue(el.mimoBaseUrl, settings.mimoBaseUrl);
   setValue(el.mimoModel, settings.mimoModel);
   setValue(el.mimoVoice, settings.mimoVoice);
