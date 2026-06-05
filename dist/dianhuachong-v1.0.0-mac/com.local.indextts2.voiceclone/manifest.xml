@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<BlackmagicDesign>
+    <Plugin>
+        <Id>com.local.indextts2.voiceclone</Id>
+        <Name>电话虫声纹处理台</Name>
+        <Version>1.0.0</Version>
+        <Description>Voice cloning and TTS panel for DaVinci Resolve timelines.</Description>
+        <FilePath>main.js</FilePath>
+    </Plugin>
+</BlackmagicDesign>

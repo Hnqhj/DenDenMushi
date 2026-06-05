@@ -1,0 +1,11 @@
+node_modules/
+outputs/
+recordings/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+npm-debug.log*
+electron/WorkflowIntegration.node
+WorkflowIntegration.node

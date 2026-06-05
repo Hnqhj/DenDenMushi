@@ -1,0 +1,20 @@
+{
+  "pluginId": "com.local.indextts2.voiceclone",
+  "name": "电话虫声纹处理台",
+  "version": "1.0.0",
+  "author": "获嘉青年",
+  "description": "Voice cloning and TTS panel for DaVinci Resolve timelines.",
+  "dataDirName": "ResolveTTSStudio",
+  "defaults": {
+    "backendHost": "127.0.0.1",
+    "backendPort": 8765,
+    "indexTtsRoot": "F:\\index-tts-V21",
+    "hfEndpoint": "https://hf-mirror.com",
+    "voxcpm2Model": "openbmb/VoxCPM2",
+    "voxcpm2Python": "",
+    "voxcpm2CodeDir": "",
+    "mimoBaseUrl": "https://api.xiaomimimo.com/v1",
+    "mimoModel": "mimo-v2.5-tts-voiceclone",
+    "mimoVoice": ""
+  }
+}

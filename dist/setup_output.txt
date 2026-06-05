@@ -1,0 +1,22 @@
+============================================
+  Phone Bug Voice Clone - Environment Setup
+============================================
+
+Plugin directory: D:\Documents\tts\dist\dianhuachong-v1.0.0\com.local.indextts2.voiceclone
+
+[1/4] Checking prerequisites...
+  OK.
+
+[2/4] Installing Node.js dependencies...
+
+up to date, audited 71 packages in 2s
+
+17 packages are looking for funding
+  run `npm fund` for details
+
+1 high severity vulnerability
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.

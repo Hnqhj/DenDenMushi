@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>电话虫声纹处理台</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="app-header">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <span class="brand-shell"></span>
+          </div>
+          <div class="brand-copy">
+            <h1>电话虫声纹处理台</h1>
+            <p>Resolve 时间线配音与声纹处理</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <span id="resolveStatus" class="status status-error">Resolve 未接入</span>
+          <button id="checkResolve" type="button" class="ghost-button">检测 Resolve</button>
+          <span id="backendStatus" class="status status-waiting">后端连接中</span>
+          <button id="openLog" type="button" class="ghost-button">后端日志</button>
+          <button id="generate" type="button" class="primary-button">生成音频</button>
+          <div class="window-controls" aria-label="窗口控制">
+            <button id="windowMinimize" type="button" class="window-button" title="最小化">—</button>
+            <button id="windowClose" type="button" class="window-button window-close" title="关闭">×</button>
+          </div>
+        </div>
+      </header>
+
+      <section class="workspace">
+        <aside class="panel model-rail">
+          <div class="panel-heading">
+            <div>
+              <h2>模型选择</h2>
+              <p>左侧只负责切换当前推理引擎。</p>
+            </div>
+          </div>
+
+          <div class="model-tabs" role="tablist" aria-label="模型选择">
+            <button id="modelTabIndexTts" class="model-tab is-active" type="button" role="tab" aria-selected="true">
+              <span class="model-name">IndexTTS2</span>
+              <span class="model-desc">本地模型，声音克隆和情绪控制</span>
+            </button>
+            <button id="modelTabVoxCpm" class="model-tab" type="button" role="tab" aria-selected="false">
+              <span class="model-name">VoxCPM2</span>
+              <span class="model-desc">本地或缓存模型，支持风格提示</span>
+            </button>
+            <button id="modelTabMimo" class="model-tab" type="button" role="tab" aria-selected="false">
+              <span class="model-name">小米 MiMo</span>
+              <span class="model-desc">API 模型，支持克隆、TTS、音色设计</span>
+            </button>
+          </div>
+
+          <div class="poster-stack" aria-label="悬赏令">
+            <section class="wanted-poster" aria-label="CapCut 悬赏令">
+              <div class="wanted-portrait wanted-portrait-capcut" aria-hidden="true"></div>
+            </section>
+            <section class="wanted-poster" aria-label="Premier 悬赏令">
+              <div class="wanted-portrait wanted-portrait-premier" aria-hidden="true"></div>
+            </section>
+          </div>
+        </aside>
+
+        <section class="panel script-panel">
+          <div class="panel-heading editor-heading">
+            <div>
+              <h2>配音文本</h2>
+              <p>输入要生成的台词。VoxCPM2 可不选参考音频直接做文本转语音。</p>
+            </div>
+            <div id="textCounter" class="counter">0 字</div>
+          </div>
+
+          <textarea id="text" spellcheck="false" placeholder="在这里输入要生成的中文、英文或中英混合文本。"></textarea>
+          <div class="workflow-stack">
+            <section class="section-block reference-section">
+              <div class="section-title">
+                <div>
+                  <h3>参考音频</h3>
+                  <span>建议 3-15 秒干净人声</span>
+                </div>
+              </div>
+
+              <div class="reference-source-row">
+                <div class="path-row">
+                  <input id="referenceAudio" type="text" placeholder="选择参考音频，或从 Resolve 时间线提取" />
+                  <button id="pickAudio" type="button">浏览</button>
+                </div>
+                <button id="extractReference" class="timeline-button" type="button">从时间线提取</button>
+              </div>
+
+              <div class="reference-tools-row">
+                <select id="referenceTrack" aria-label="参考音轨">
+                  <option value="0">优先使用选中片段</option>
+                  <option value="1">播放头所在 A1</option>
+                  <option value="2">播放头所在 A2</option>
+                  <option value="3">播放头所在 A3</option>
+                  <option value="4">播放头所在 A4</option>
+                  <option value="5">播放头所在 A5</option>
+                  <option value="6">播放头所在 A6</option>
+                  <option value="7">播放头所在 A7</option>
+                  <option value="8">播放头所在 A8</option>
+                </select>
+
+                <div class="record-panel">
+                  <div class="record-row">
+                    <button id="startMicRecord" type="button">开始录音</button>
+                    <button id="stopMicRecord" type="button" disabled>停止并设为参考</button>
+                  </div>
+                  <div id="micRecordStatus" class="inline-status">未录音</div>
+                </div>
+              </div>
+
+              <audio id="referencePreview" controls preload="metadata"></audio>
+            </section>
+
+            <section class="section-block result-section">
+              <div class="section-title">
+                <div>
+                  <h3>生成结果</h3>
+                  <span id="resultText">等待生成</span>
+                </div>
+              </div>
+
+              <div class="result-body">
+                <div class="result-playback">
+                  <div id="progressWrap" class="progress-wrap">
+                    <div class="progress-meta">
+                      <span id="progressLabel">等待生成</span>
+                      <span id="progressValue">0%</span>
+                    </div>
+                    <div class="progress-track">
+                      <div id="progressFill" class="progress-fill"></div>
+                    </div>
+                  </div>
+
+                  <audio id="outputPreview" controls preload="metadata"></audio>
+                  <div id="outputPath" class="output-path"></div>
+                </div>
+
+                <div class="action-grid">
+                  <button id="insertAtPlayhead" type="button" disabled>插入播放头空白音轨</button>
+                  <button id="importToMediaPool" type="button" disabled>导入媒体池</button>
+                  <button id="revealOutput" type="button" disabled>显示文件</button>
+                </div>
+              </div>
+
+            </section>
+          </div>
+        </section>
+
+        <aside class="panel parameter-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>模型参数</h2>
+              <p>右侧只显示当前模型可调参数。</p>
+            </div>
+          </div>
+
+          <section class="section-block output-section">
+            <div class="section-title">
+              <div>
+                <h3>输出目录</h3>
+                <span>生成文件默认写入这里</span>
+              </div>
+            </div>
+            <div class="path-row">
+              <input id="outputDir" type="text" placeholder="默认写入本机用户数据目录" />
+              <button id="pickOutputDir" type="button">浏览</button>
+            </div>
+          </section>
+
+          <section id="indexTtsPanel" class="provider-panel">
+            <section class="section-block">
+              <div class="section-title">
+                <div>
+                  <h3>IndexTTS2 路径</h3>
+                  <span>本地模型不会自动下载</span>
+                </div>
+              </div>
+              <div class="field-group">
+                <div class="field">
+                  <label for="modelDir">模型目录</label>
+                  <div class="path-row">
+                    <input id="modelDir" type="text" placeholder="F:\index-tts-V21\checkpoints" />
+                    <button id="pickModelDir" type="button">浏览</button>
+                  </div>
+                  <p class="field-hint">目录内需要包含 <code>config.yaml</code>。</p>
+                </div>
+
+                <div class="field">
+                  <label for="indexCodeDir">代码目录</label>
+                  <div class="path-row">
+                    <input id="indexCodeDir" type="text" placeholder="F:\index-tts-V21" />
+                    <button id="pickIndexCodeDir" type="button">浏览</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="section-block">
+              <div class="section-title">
+                <div>
+                  <h3>推理选项</h3>
+                  <span>按本机显卡和环境启用</span>
+                </div>
+              </div>
+              <div class="switch-grid" aria-label="IndexTTS2 推理选项">
+                <label><input id="useFp16" type="checkbox" /> FP16</label>
+                <label><input id="useCudaKernel" type="checkbox" /> CUDA kernel</label>
+                <label><input id="useDeepspeed" type="checkbox" /> DeepSpeed</label>
+              </div>
+            </section>
+
+            <section id="indexEmotionSection" class="section-block emotion-section">
+              <div class="section-title">
+                <div>
+                  <h3>IndexTTS2 情绪</h3>
+                  <span>仅当前模型生效</span>
+                </div>
+              </div>
+
+              <select id="emotionMode" aria-label="情绪控制方式">
+                <option value="none">不使用情绪控制</option>
+                <option value="audio">情绪参考音频</option>
+                <option value="vector">情绪向量</option>
+                <option value="text">情绪描述文本</option>
+              </select>
+
+              <div id="emotionAudioPanel" class="mode-panel" hidden>
+                <div class="path-row">
+                  <input id="emotionAudio" type="text" placeholder="选择表达目标情绪的音频" />
+                  <button id="pickEmotionAudio" type="button">浏览</button>
+                </div>
+                <div class="slider-row">
+                  <label for="emotionWeight">权重</label>
+                  <input id="emotionWeight" type="range" min="0" max="1.6" value="0.8" step="0.01" />
+                  <span id="emotionWeightValue">0.80</span>
+                </div>
+                <audio id="emotionPreview" controls preload="metadata"></audio>
+              </div>
+
+              <div id="emotionVectorPanel" class="mode-panel" hidden>
+                <div class="vector-grid">
+                  <label>喜 <input id="emotionJoy" type="range" min="0" max="1.4" value="0" step="0.05" /></label>
+                  <label>怒 <input id="emotionAnger" type="range" min="0" max="1.4" value="0" step="0.05" /></label>
+                  <label>哀 <input id="emotionSadness" type="range" min="0" max="1.4" value="0" step="0.05" /></label>
+                  <label>惧 <input id="emotionFear" type="range" min="0" max="1.4" value="0" step="0.05" /></label>
+                  <label>厌恶 <input id="emotionDisgust" type="range" min="0" max="1.4" value="0" step="0.05" /></label>
+                  <label>低落 <input id="emotionDepression" type="range" min="0" max="1.4" value="0" step="0.05" /></label>
+                  <label>惊喜 <input id="emotionSurprise" type="range" min="0" max="1.4" value="0" step="0.05" /></label>
+                  <label>平静 <input id="emotionCalm" type="range" min="0" max="1.4" value="0" step="0.05" /></label>
+                </div>
+                <div class="vector-footer">
+                  <span id="emotionVectorSummary">总和 0.00 / 1.50</span>
+                  <button id="resetEmotionVector" type="button">清零</button>
+                </div>
+              </div>
+
+              <div id="emotionTextPanel" class="mode-panel" hidden>
+                <textarea id="emotionText" class="compact-textarea" spellcheck="false" placeholder="例如：开心、克制、委屈、紧张、平静叙述。"></textarea>
+              </div>
+
+              <label id="emotionRandomRow" class="check-row" hidden>
+                <input id="emotionRandom" type="checkbox" />
+                情绪随机采样
+              </label>
+            </section>
+          </section>
+
+          <section id="voxCpmPanel" class="provider-panel" hidden>
+            <section class="section-block">
+              <div class="section-title">
+                <div>
+                  <h3>VoxCPM2 路径</h3>
+                  <span>可用本地模型目录或 HuggingFace 缓存名</span>
+                </div>
+              </div>
+              <div class="field-group">
+                <div class="field">
+                  <label for="voxcpmModelDir">模型位置</label>
+                  <div class="path-row">
+                    <input id="voxcpmModelDir" type="text" placeholder="openbmb/VoxCPM2 或本地模型目录" />
+                    <button id="pickVoxCpmModelDir" type="button">浏览</button>
+                  </div>
+                  <p class="field-hint">可填本地目录；留空时使用 <code>openbmb/VoxCPM2</code>。</p>
+                </div>
+
+                <div class="field">
+                  <label for="voxcpmPython">Python</label>
+                  <div class="path-row">
+                    <input id="voxcpmPython" type="text" placeholder="装有 voxcpm 和 soundfile 的 python.exe" />
+                    <button id="pickVoxCpmPython" type="button">选择</button>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="voxcpmCodeDir">代码目录</label>
+                  <div class="path-row">
+                    <input id="voxcpmCodeDir" type="text" placeholder="可选，本地 VoxCPM 源码目录" />
+                    <button id="pickVoxCpmCodeDir" type="button">浏览</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="section-block">
+              <div class="section-title">
+                <div>
+                  <h3>推理参数</h3>
+                  <span>高相似度克隆需要参考音频文本</span>
+                </div>
+              </div>
+              <div class="param-grid">
+                <label class="check-row">
+                  <input id="voxcpmLoadDenoiser" type="checkbox" />
+                  启用降噪器
+                </label>
+                <label class="check-row">
+                  <input id="voxcpmUseUltimateClone" type="checkbox" />
+                  高相似度克隆
+                </label>
+              </div>
+
+              <div class="slider-row">
+                <label for="voxcpmCfgValue">CFG</label>
+                <input id="voxcpmCfgValue" type="range" min="0.1" max="5" value="2" step="0.1" />
+                <span id="voxcpmCfgValueText">2.0</span>
+              </div>
+
+              <div class="slider-row">
+                <label for="voxcpmInferenceTimesteps">步数</label>
+                <input id="voxcpmInferenceTimesteps" type="range" min="4" max="40" value="10" step="1" />
+                <span id="voxcpmTimestepsText">10</span>
+              </div>
+            </section>
+
+            <section id="voxStyleSection" class="section-block emotion-section">
+              <div class="section-title">
+                <div>
+                  <h3>VoxCPM2 风格</h3>
+                  <span>支持音色设计和高相似度克隆</span>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="voxcpmStylePrompt">风格描述</label>
+                <textarea id="voxcpmStylePrompt" class="compact-textarea" spellcheck="false" placeholder="例如：年轻女性，声音温柔甜美，语速自然。留空则不添加风格前缀。"></textarea>
+              </div>
+
+              <div class="field">
+                <label for="voxcpmPromptText">参考音频文本</label>
+                <textarea id="voxcpmPromptText" class="compact-textarea" spellcheck="false" placeholder="高相似度克隆时填写参考音频对应文本。普通克隆可留空。"></textarea>
+              </div>
+            </section>
+          </section>
+
+          <section id="mimoPanel" class="provider-panel" hidden>
+            <section class="section-block">
+              <div class="section-title">
+                <div>
+                  <h3>小米 MiMo API</h3>
+                  <span>API Key 可用环境变量提供</span>
+                </div>
+              </div>
+              <div class="field-group">
+                <div class="field">
+                  <label for="mimoApiKey">MiMo API Key</label>
+                  <input id="mimoApiKey" type="password" placeholder="从小米 MiMo 平台获取的 API Key" autocomplete="off" />
+                  <p class="field-hint">也可以通过环境变量 <code>MIMO_API_KEY</code> 或 <code>XIAOMI_MIMO_API_KEY</code> 提供。</p>
+                </div>
+
+                <div class="field">
+                  <label for="mimoBaseUrl">API 地址</label>
+                  <input id="mimoBaseUrl" type="text" placeholder="https://api.xiaomimimo.com/v1" />
+                </div>
+
+                <div class="field">
+                  <label for="mimoModel">模型</label>
+                  <select id="mimoModel">
+                    <option value="mimo-v2.5-tts-voiceclone">mimo-v2.5-tts-voiceclone</option>
+                    <option value="mimo-v2.5-tts">mimo-v2.5-tts</option>
+                    <option value="mimo-v2.5-tts-voicedesign">mimo-v2.5-tts-voicedesign</option>
+                  </select>
+                  <p class="field-hint">VoiceClone 需要参考音频；普通 TTS 可填写固定音色 ID。</p>
+                </div>
+
+                <div id="mimoVoiceField" class="field">
+                  <label for="mimoVoice">固定音色 ID</label>
+                  <select id="mimoVoice">
+                    <option value="mimo_default">默认音色 mimo_default</option>
+                    <option value="冰糖">冰糖 · 中文女声</option>
+                    <option value="茉莉">茉莉 · 中文女声</option>
+                    <option value="苏打">苏打 · 中文男声</option>
+                    <option value="白桦">白桦 · 中文男声</option>
+                    <option value="Mia">Mia · 英文女声</option>
+                    <option value="Chloe">Chloe · 英文女声</option>
+                    <option value="Milo">Milo · 英文男声</option>
+                    <option value="Dean">Dean · 英文男声</option>
+                  </select>
+                  <p id="mimoVoiceHint" class="field-hint">仅普通 TTS 使用；VoiceClone 和 VoiceDesign 会禁用。</p>
+                </div>
+              </div>
+            </section>
+
+            <section class="section-block">
+              <div class="section-title">
+                <div>
+                  <h3>请求设置</h3>
+                  <span>网络生成可适当加长超时</span>
+                </div>
+              </div>
+              <div class="slider-row">
+                <label for="mimoTimeoutSeconds">超时</label>
+                <input id="mimoTimeoutSeconds" type="range" min="60" max="1800" value="600" step="30" />
+                <span id="mimoTimeoutText">600s</span>
+              </div>
+            </section>
+
+            <section class="section-block subtitle-preview-section">
+              <div class="section-title">
+                <div>
+                  <h3>时间线字幕配音</h3>
+                  <span>先扫描字幕轨，确认 Resolve 能读取字幕内容</span>
+                </div>
+              </div>
+
+              <div class="subtitle-scan-row">
+                <button id="scanSubtitleTrack" type="button">扫描字幕轨</button>
+                <button id="generateSubtitleDubbing" class="subtitle-generate-button" type="button" disabled>按字幕生成配音</button>
+                <span id="subtitleScanStatus" class="inline-status">未扫描</span>
+              </div>
+              <div id="subtitlePreviewList" class="subtitle-preview-list" aria-live="polite"></div>
+            </section>
+
+            <section id="mimoStyleSection" class="section-block emotion-section">
+              <div class="section-title">
+                <div>
+                  <h3>小米 MiMo 风格</h3>
+                  <span>VoiceDesign 必填，VoiceClone 可选</span>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="mimoStylePrompt">风格提示</label>
+                <textarea id="mimoStylePrompt" class="compact-textarea" spellcheck="false" placeholder="例如：温柔自然，语速中等，情绪克制，适合纪录片旁白。VoiceClone 可留空，仅使用参考音色。"></textarea>
+              </div>
+            </section>
+          </section>
+
+          <div id="appMeta" class="app-meta" aria-label="版本和作者"></div>
+        </aside>
+      </section>
+    </main>
+
+    <div id="logModal" class="modal-backdrop" hidden>
+      <section class="log-modal" role="dialog" aria-modal="true" aria-labelledby="logTitle">
+        <header class="modal-header">
+          <h2 id="logTitle">后端日志</h2>
+          <button id="closeLog" type="button">关闭</button>
+        </header>
+        <pre id="log"></pre>
+      </section>
+    </div>
+
+    <script src="./renderer.js"></script>
+  </body>
+</html>

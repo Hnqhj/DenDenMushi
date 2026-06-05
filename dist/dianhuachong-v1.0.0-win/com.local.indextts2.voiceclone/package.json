@@ -1,0 +1,31 @@
+{
+  "name": "resolve-tts-cloner",
+  "version": "1.0.0",
+  "description": "Voice cloning and TTS panel for DaVinci Resolve timelines.",
+  "main": "electron/main.js",
+  "scripts": {
+    "dev": "electron .",
+    "backend": "python backend/app.py",
+    "sync:config": "node scripts/sync-app-config.js",
+    "check": "npm run check:config && npm run check:js && npm run check:ui && npm run check:install && npm run check:backend",
+    "check:config": "node scripts/sync-app-config.js --check",
+    "check:js": "node --check main.js && node --check electron/main.js && node --check electron/preload.js && node --check ui/renderer.js",
+    "check:ui": "node scripts/check-ui-bindings.js",
+    "smoke:ui": "electron scripts/smoke-ui-electron.js",
+    "check:install": "node scripts/check-install-script-safety.js",
+    "check:backend": "python -m py_compile backend/app.py backend/voxcpm2_worker.py scripts/check-backend-routes.py && python scripts/check-backend-routes.py"
+  },
+  "keywords": [
+    "tts",
+    "indextts2",
+    "voxcpm2",
+    "mimo",
+    "electron",
+    "davinci-resolve"
+  ],
+  "author": "获嘉青年",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^36.3.2"
+  }
+}
